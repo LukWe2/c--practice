@@ -1,4 +1,6 @@
 // 1.
+using System.Numerics;
+
 class Player
 {
     public string name = "";
@@ -52,6 +54,105 @@ class Main
         // falsch:
         // gameSettings02.Difficulty = "Hard"; -> Difficulty ist static und gehört zur Klasse und nicht zu jedem Objekt wie Username
         GameSettings.SoundEnabled = true;
+
+        // 3.
+        Console.WriteLine(User.UserCount);
+        User user01 = new User();
+
+        Console.WriteLine(User.UserCount);
+        User user02 = new User();
+
+        Console.WriteLine(User.UserCount);
+        User user03 = new User();
+
+        User.UserCount = 3;
+
+
+        // 4.
+        Console.WriteLine(MathHelper.Add(3, 4));
+        Console.WriteLine(MathHelper.Multiply(3, 4));
+        Console.WriteLine(MathHelper.CalculatePercentage(3, 4));
+        Console.WriteLine(MathHelper.IsEven(5));
+
+        MathHelper mathHelper = new MathHelper();
+
+
+
+        // 5.
+        Character character01 = new Character();
+        Console.WriteLine(character01.Name);
+        Console.WriteLine(character01.Health);
+
+        character01.TakeDamage(3);
+        Console.WriteLine(character01.Health);
+
+        // greifen auf die Instanz-Property Health des Objekts character01 da Heal() eine statische Methode ist über eine Objektreferenz zu, direkt auf die Objektreferenz lässt
+        // sich die statische Methode nicht aufrufen
+        Character.Heal(character01, 2);
+        Console.WriteLine(character01.Health);
+
+        // Zugriff auf Health ohne Objektreferenz geht nicht, da Health eine Instanzproperty ist also zu einem Objekt gehört aber Heal() eine statische Methode ist und zur gesamten Klasse gehört
+        Character.Heal(2);
+
+
+        // 6.
+        Console.WriteLine(GameConstants.MaxPlayers);
+        Console.WriteLine(GameConstants.MaxLevel);
+        Console.WriteLine(GameConstants.MaxPlayers);
+        Console.WriteLine(GameConstants.GameName);
+        Console.WriteLine(GameConstants.Gravity);
+        Console.WriteLine(GameConstants.DoubleMaxPlayers);
+
+        // Ungültig: Eine Konstante nachträglich verändern:
+        //GameConstants.MaxPlayers = 10;
+
+
+        // 7.
+        Vehicle vehicle01 = new Vehicle(1, "Vehicle 01");
+        Vehicle vehicle02 = new Vehicle(2, "Vehicle 02");
+        Vehicle vehicle03 = new Vehicle(3, "Vehicle 03");
+
+        vehicle01.MaxSpeed = 80;
+
+        Vehicle vehicle04 = {
+            MaxSpeed = 160 
+        };
+
+
+        // 8.
+        Console.WriteLine(Simulation.InitializationTime);
+
+        Simulation simulation01 = new Simulation();
+        Console.WriteLine(simulation01.CreationTime);
+
+        Simulation simulation02 = new Simulation();
+        Console.WriteLine(simulation02.CreationTime);
+
+        Simulation simulation03 = new Simulation();
+        Console.WriteLine(simulation03.CreationTime);
+
+
+        // 9.
+        Team team = new Team();
+        team.Members.Add("Jonas");
+        team.Members.Add("Kai");
+        team.Members.Add("Lena");
+
+        team.Members.Remove("Kai");
+
+        team.Members.Add("Niklas");
+
+        team.Members = {"Max", "Leopold"};
+
+        team.Administrators.Add("Jonas");
+        team.Administrators.Add("Kai");
+        team.Administrators.Add("Lena");
+
+        team.Administrators.Remove("Kai");
+
+        team.Administrators.Add("Niklas");
+
+        team.Administrators = {"Max", "Leopold"};
     }
 }
 
@@ -72,7 +173,7 @@ class GameSettings
 class User
 {
     // so nur über Deklaration oder Konstruktor initialisierbar und dann nicht mehr veränderbar
-    public string Name { get; };
+    public string Name { get; }
 
     // Bei der Deklaration und im Instanzkonstruktor initialisierbar.
     // Keine Zuweisung über einen Object Initializer von außerhalb der Klasse.
@@ -99,7 +200,8 @@ class User
 
 
 // 4.
-class static MathHelper {
+static class MathHelper 
+{
     public static int Add(int a, int b){
         return a + b;
     }
@@ -119,9 +221,9 @@ class static MathHelper {
 
 
 // 5.
-class Character
+class Character 
 {
-    public string Name { get; };
+    public string Name { get; }
 
     public int Health { get; private set; } = 100;
 
@@ -141,6 +243,7 @@ class Character
         if (Health > 0 && Health < 100){
             character.Health += amount;
         }
+    }
 }
 
 
@@ -154,6 +257,22 @@ class GameConstants
     public const int DoubleMaxPlayers = MaxPlayers * 2;
 
 
+    // Ungültig: Eine Konstante ohne Initialwert deklarieren
+    // A const field requires a value to be provided
+    //public const int MaxPlayers;
+
+    // Ungültig: ine Konstante zusätzlich mit static deklarieren
+    //public static const int MaxPlayers = 8;
+
+    // Ungültig: Eine Konstante mit DateTime.Now.Year initialisieren -> Wert muss zur Compile Zeit bekannt sein, ist er so nicht
+    //public const DateTime CurrentTime = DateTime.Now.Year;
+    
+    public GameConstants()
+    {
+        // Ungültig: Eine Konstante über einen Konstruktor initialisieren
+        //MaxPlayers = 10;
+    }
+
 }
 
 
@@ -162,6 +281,7 @@ class Vehicle
 {
     public readonly int Id;
     public readonly string Name;
+    // Now ist eine Property, deswegen nicht wie eine Funktion aufgerufen!
     public readonly Datetime CreationTime = DateTime.Now;
     public readonly double MaxSpeed = 120;
 
@@ -170,4 +290,146 @@ class Vehicle
         this.Id = Id;
         this.Name = Name;
     }
+
+    // Ungültig: Innerhalb einer gewöhnlichen Instanzmethode readonly Field ändern:
+    public double ChangeMaxSpeed(double Speed)
+    {
+        this.MaxSpeed = Speed;
+    }
+}
+
+
+
+
+// 8.
+class Simulation
+{
+    public readonly static DateTime InitializationTime;
+
+    public readonly DateTime CreationTime;
+
+    public readonly static TimeSpan MaxDuration = TimeSpan.FromMinutes(30);
+
+    public Simulation()
+        {
+            CreationTime = DateTime.Now;
+
+            Console.WriteLine("Normaler Konstruktor wird ausgeführt.");
+        }
+
+    static Simulation()
+        {
+            InitializationTime = DateTime.Now;
+
+            Console.WriteLine("Statischer Konstruktor wird ausgeführt.");
+        }
+}
+
+
+
+// 9.
+class Team
+{
+    public readonly List<string> Members = {"Lukas", "Anna", "Peter"};
+
+    public readonly List<string> Administrators { get; }
+
+    public void AddMember(string name)
+        {
+            Members.Add(name);
+        }
+
+    public void RemoveMember(string name)
+    {
+        Members.Remove(name);
+    }
+
+    public int MemberCount =>
+        Members.Count;
+}
+
+
+
+// 10.
+class TrainingSession
+{
+    // const Field ist implizit also automatisch static, darf nicht zusätzlich static hinschreiben!
+    public const int MaxAllowedErrors = 3;
+
+    public static readonly DateTime InitializationTime;
+
+    // Weiß nicht ob es eine Property mit private set; sein soll oder ein private Field!
+    public static int SessionCount { get; private set; }
+
+    public static int ActiveSessionCount { get; private set; }
+
+    private readonly int _sessionId;
+
+    public int SessionId
+        {
+            get => _sessionId;
+        }
+    
+    // "Muss bei der Objektinitialisierung angegeben werden. Darf anschließend nicht mehr verändert werden." 
+    // -> init, weil es hier nur in der Objektinitialisierung geht und danach nicht mehr. Mit { get; set; } würde es auch bei der Objektintialisierung gehen aber danach auch noch veränderbar
+    public required string Name { get; init; }
+
+    public int ErrorCount { get; private set; } = 0;
+
+    public bool IsActive { get; private set; } = true;
+
+    public bool HasFailed =>
+        ErrorCount > MaxAllowedErrors ? true : false;
+
+
+
+
+    static TrainingSession()
+        {
+            InitializationTime = DateTime.Now;
+        }
+
+    public TrainingSession()
+        {
+            _sessionId = SessionCount;
+            SessionCount++;
+            ActiveSessionCount++;
+        }
+
+
+
+    public void RegisterError()
+        {
+            if (this.IsActive)
+            {
+                ErrorCount++;
+            }
+        }
+
+    public void FinishTraining()
+        {
+            IsActive = false;
+
+            ActiveSessionCount--;
+        }
+
+    public static void ResetErrors(TrainingSession session)
+        {
+            if (session.IsActive)
+            {
+                session.ErrorCount = 0;
+            }
+        }
+
+
+    public static IsValidErrorCount(int errors)
+        {
+            if (errors > 0 && errors < MaxAllowedErrors)
+            {
+                return true;
+            } else
+            {
+                return false;
+            }
+        }
 }
