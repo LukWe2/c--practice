@@ -8,7 +8,7 @@ class Player
     public static int playerCount = 0;
 }
 
-class Main
+class Program
 {
     static void Main(string[] args)
     {
@@ -31,7 +31,7 @@ class Main
 
         // kann nicht auf ein Objekt aufgerufen werden, weil Field static ist und nur einmal pro Klasse existiert für alle Objekte zusammen
         // und nicht für alle Objekte jeweils einzeln wie name
-        player1.playerCount++;
+        //player1.playerCount++;
 
 
         // 2.
@@ -57,15 +57,16 @@ class Main
 
         // 3.
         Console.WriteLine(User.UserCount);
-        User user01 = new User();
+        User user01 = new User("Lukas");
 
         Console.WriteLine(User.UserCount);
-        User user02 = new User();
+        User user02 = new User("Anna");
 
         Console.WriteLine(User.UserCount);
-        User user03 = new User();
+        User user03 = new User("Peter");
 
-        User.UserCount = 3;
+        // Unerlaubt: Privater Setter
+        //User.UserCount = 3;
 
 
         // 4.
@@ -74,7 +75,8 @@ class Main
         Console.WriteLine(MathHelper.CalculatePercentage(3, 4));
         Console.WriteLine(MathHelper.IsEven(5));
 
-        MathHelper mathHelper = new MathHelper();
+        // funktioniert nicht, weil die Klasse MathHelper statisch ist und nicht initialisiert werden kann!
+        //MathHelper mathHelper = new MathHelper();
 
 
 
@@ -92,7 +94,8 @@ class Main
         Console.WriteLine(character01.Health);
 
         // Zugriff auf Health ohne Objektreferenz geht nicht, da Health eine Instanzproperty ist also zu einem Objekt gehört aber Heal() eine statische Methode ist und zur gesamten Klasse gehört
-        Character.Heal(2);
+        // Ungültig: Fehlende Objektreferenz als Argument.
+        //Character.Heal(2);
 
 
         // 6.
@@ -108,15 +111,20 @@ class Main
 
 
         // 7.
-        Vehicle vehicle01 = new Vehicle(1, "Vehicle 01");
-        Vehicle vehicle02 = new Vehicle(2, "Vehicle 02");
-        Vehicle vehicle03 = new Vehicle(3, "Vehicle 03");
+        Vehicle vehicle01 = new Vehicle(1, "Vehicle 01", 100);
+        Vehicle vehicle02 = new Vehicle(2, "Vehicle 02", 100);
+        Vehicle vehicle03 = new Vehicle(3, "Vehicle 03", 100);
 
-        vehicle01.MaxSpeed = 80;
+        // Ungültig: MaxSpeed ist readonly
+        //vehicle01.MaxSpeed = 80;
 
-        Vehicle vehicle04 = {
-            MaxSpeed = 160 
+        // Ungültig: Readonly Field im Object Initializer
+        /*
+        Vehicle vehicle04 = new Vehicle(4, "Vehicle 04", 100)
+        {
+            MaxSpeed = 160
         };
+        */
 
 
         // 8.
@@ -142,7 +150,8 @@ class Main
 
         team.Members.Add("Niklas");
 
-        team.Members = {"Max", "Leopold"};
+        // nicht erlaubt wegen readonly:
+        //team.Members = new List<string>{"Max", "Leopold"};
 
         team.Administrators.Add("Jonas");
         team.Administrators.Add("Kai");
@@ -152,7 +161,8 @@ class Main
 
         team.Administrators.Add("Niklas");
 
-        team.Administrators = {"Max", "Leopold"};
+        // Ungültig: Read-only Auto-Property kann keiner neuen Liste zugewiesen werden
+        // team.Administrators = new List<string> { "Max", "Leopold" };
     }
 }
 
@@ -211,11 +221,11 @@ static class MathHelper
     }
 
     public static double CalculatePercentage(double value, double total){
-        return value / total;
+        return value / total * 100;
     }
 
     public static bool IsEven(int number){
-        return number % 2 != 0 ? true : false;
+        return number % 2 == 0;
     }
 }
 
@@ -223,14 +233,35 @@ static class MathHelper
 // 5.
 class Character 
 {
-    public string Name { get; }
+    // init und nicht nur { get; }, weil : "Nur während der Initialisierung setzbar" -> soll während der Initialisierung setzbar sein also mit Object Initializor
+    // das geht nur mit get; nicht, da kein Setter vorhanden ist und somit auch nicht beim Initialisieren, würde so nur Deklaration und im Instanzkonstruktor funktionieren
+    // und nicht zusätzlich noch über einen Object Initializer wie verlangt
+    public string Name { get; init; } = "";
 
     public int Health { get; private set; } = 100;
 
     public void TakeDamage(int damage){
-        if (Health > 0 && Health < 100){
-            this.Health--;
+
+        int newHealth = Health - damage;
+
+        if (Health - damage < 0)
+        {
+            Health = 0;
         }
+        else if (Health - damage > 100)
+        {
+            Health = 100;
+        }
+        else
+        {
+            Health = newHealth;
+        }
+
+        // oder kürzer:
+        // Math.Clamp() ist eine statische Methode, die einen Wert auf einen bestimmten Wertebereich begrenzt
+        // Math.Clamp(value, min, max); --> value → Der zu überprüfende Wert. --> min → Der minimal erlaubte Wert. --> max → Der maximal erlaubte Wert.
+
+        // Health = Math.Clamp(Health - damage, 0, 100);
     }
 
     // weil Methode static ist und somit zu keinem Objekt gehört aber trotzdem die Health eines bestimmten
@@ -240,9 +271,9 @@ class Character
     // einem Objekt gecalled wird -> Compiler weiß nicht welche Health Property welches Objekts er erhöhen soll, ohne die übergebene 
     // character Objektinstanz
     public static void Heal(Character character, int amount){
-        if (Health > 0 && Health < 100){
-            character.Health += amount;
-        }
+        // Achtung: braucht sowohl in der Bedingung als auch dann beim Zuweisen jetzt eben die Instanz weil Heal() eine statische Methode ist und zur Klasse und zu keinem Objekt gehört
+
+        character.Health = Math.Clamp(character.Health + amount, 0, 100);
     }
 }
 
@@ -265,7 +296,7 @@ class GameConstants
     //public static const int MaxPlayers = 8;
 
     // Ungültig: Eine Konstante mit DateTime.Now.Year initialisieren -> Wert muss zur Compile Zeit bekannt sein, ist er so nicht
-    //public const DateTime CurrentTime = DateTime.Now.Year;
+    //public const int CurrentTime = DateTime.Now.Year;
     
     public GameConstants()
     {
@@ -282,20 +313,23 @@ class Vehicle
     public readonly int Id;
     public readonly string Name;
     // Now ist eine Property, deswegen nicht wie eine Funktion aufgerufen!
-    public readonly Datetime CreationTime = DateTime.Now;
+    public readonly DateTime CreationTime = DateTime.Now;
     public readonly double MaxSpeed = 120;
 
 
-    public Vehicle(int Id, string Name) {
-        this.Id = Id;
-        this.Name = Name;
+    public Vehicle(int id, string name, double maxSpeed) {
+        this.Id = id;
+        this.Name = name;
+        this.MaxSpeed = maxSpeed;
     }
 
     // Ungültig: Innerhalb einer gewöhnlichen Instanzmethode readonly Field ändern:
-    public double ChangeMaxSpeed(double Speed)
+    /*
+    public void ChangeMaxSpeed(double speed)
     {
-        this.MaxSpeed = Speed;
+        this.MaxSpeed = speed;
     }
+    */
 }
 
 
@@ -304,7 +338,7 @@ class Vehicle
 // 8.
 class Simulation
 {
-    public readonly static DateTime InitializationTime;
+    public static readonly DateTime InitializationTime;
 
     public readonly DateTime CreationTime;
 
@@ -330,9 +364,10 @@ class Simulation
 // 9.
 class Team
 {
-    public readonly List<string> Members = {"Lukas", "Anna", "Peter"};
+    public readonly List<string> Members = new List<string>{"Lukas", "Anna", "Peter"};
+    // oder noch kürzer: public readonly List<string> Members = new() { "Lukas", "Anna", "Peter" };
 
-    public readonly List<string> Administrators { get; }
+    public List<string> Administrators { get; } = new();
 
     public void AddMember(string name)
         {
@@ -391,9 +426,10 @@ class TrainingSession
 
     public TrainingSession()
         {
-            _sessionId = SessionCount;
             SessionCount++;
             ActiveSessionCount++;
+
+            _sessionId = SessionCount;
         }
 
 
@@ -406,10 +442,14 @@ class TrainingSession
             }
         }
 
-    public void FinishTraining()
+        public void FinishTraining()
         {
-            IsActive = false;
+            if (!IsActive)
+            {
+                return;
+            }
 
+            IsActive = false;
             ActiveSessionCount--;
         }
 
@@ -422,9 +462,9 @@ class TrainingSession
         }
 
 
-    public static IsValidErrorCount(int errors)
+    public static bool IsValidErrorCount(int errors)
         {
-            if (errors > 0 && errors < MaxAllowedErrors)
+            if (errors >= 0 && errors <= MaxAllowedErrors)
             {
                 return true;
             } else
